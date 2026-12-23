@@ -523,3 +523,283 @@ export function matrixMultiply(A: number[][], B: number[][]): number[][] {
   }
   return out;
 }
+
+/* ---------------- Universal Power Laws & Physical Manifestations ---------------- */
+
+import type { ComprehensionLens, DisclosureLevel } from './types';
+
+export const H_PLANCK = 6.62607015e-34;       // J·s
+export const M_ELECTRON = 9.1093837e-31;      // kg
+export const G_NEWTON = 6.67430e-11;          // m³·kg⁻¹·s⁻²
+export const C_SOUND = 343;                   // m/s (20°C dry air)
+export const M_EARTH = 5.972e24;              // kg
+
+export const POWER_LAW_PRESETS: Array<{ n: number; label: string; short: string; color: string }> = [
+  { n: -3, label: 'Inverse cube', short: 'x⁻³', color: '#c59cf5' },
+  { n: -2, label: 'Inverse square', short: 'x⁻²', color: '#f08282' },
+  { n: -1, label: 'Inverse', short: 'x⁻¹', color: '#f5c27b' },
+  { n: 0, label: 'Constant', short: 'x⁰', color: '#8da3a0' },
+  { n: 0.5, label: 'Square root', short: '√x', color: '#a8e07c' },
+  { n: 1, label: 'Direct', short: 'x¹', color: '#6ee7c8' },
+  { n: 2, label: 'Quadratic', short: 'x²', color: '#7db2ff' },
+  { n: 3, label: 'Cubic', short: 'x³', color: '#e695c6' },
+];
+
+export function evalPowerLaw(k: number, x: number, n: number): number | null {
+  if (!Number.isFinite(k) || !Number.isFinite(x) || !Number.isFinite(n)) return null;
+  if (x === 0 && n < 0) return null;
+  if (x === 0 && n === 0) return k;
+  if (x < 0 && !Number.isInteger(n)) return null;
+  const val = k * Math.pow(x, n);
+  return Number.isFinite(val) ? val : null;
+}
+
+export function evalThreeWayComparison(k: number, x: number): {
+  direct: number;
+  inverse: number | null;
+  quadratic: number;
+} {
+  return {
+    direct: k * x,
+    inverse: Math.abs(x) < 1e-12 ? null : k / x,
+    quadratic: k * x * x,
+  };
+}
+
+export function evalTravelTime(distanceM: number, speedMS: number): number | null {
+  if (speedMS <= 0) return null;
+  return distanceM / speedMS;
+}
+
+export function evalDeBroglie(massKg: number, speedMS: number): number | null {
+  if (massKg <= 0 || speedMS <= 0) return null;
+  return H_PLANCK / (massKg * speedMS);
+}
+
+export function evalStringFreq(lengthM: number, tensionN: number, muKgM: number): number | null {
+  if (lengthM <= 0 || tensionN < 0 || muKgM <= 0) return null;
+  return (1 / (2 * lengthM)) * Math.sqrt(tensionN / muKgM);
+}
+
+export function evalGravity(m1Kg: number, m2Kg: number, rM: number): number | null {
+  if (rM <= 0) return null;
+  return (G_NEWTON * m1Kg * m2Kg) / (rM * rM);
+}
+
+export interface ManyWorldItem {
+  id: string;
+  title: string;
+  domain: string;
+  inputLabel: string;
+  outputLabel: string;
+  inputValue: number;
+  inputUnit: string;
+  outputValue: number;
+  outputUnit: string;
+  normalized: number;
+  constantLabel: string;
+  mechanismNote: string;
+  symbolId: string;
+  formatValue: (v: number) => string;
+}
+
+export function fmtSci(n: number, digits = 2): string {
+  if (!Number.isFinite(n)) return '—';
+  if (n === 0) return '0';
+  const abs = Math.abs(n);
+  if (abs >= 1e-3 && abs < 1e4) {
+    return abs >= 100 ? n.toFixed(1) : abs >= 10 ? n.toFixed(2) : n.toFixed(digits);
+  }
+  const exp = Math.floor(Math.log10(abs));
+  const mant = n / Math.pow(10, exp);
+  const sup = String(exp)
+    .replace(/-/g, '⁻')
+    .replace(/0/g, '⁰')
+    .replace(/1/g, '¹')
+    .replace(/2/g, '²')
+    .replace(/3/g, '³')
+    .replace(/4/g, '⁴')
+    .replace(/5/g, '⁵')
+    .replace(/6/g, '⁶')
+    .replace(/7/g, '⁷')
+    .replace(/8/g, '⁸')
+    .replace(/9/g, '⁹');
+  return `${mant.toFixed(2)}×10${sup}`;
+}
+
+export function evalManyWorlds(multiplier: number): ManyWorldItem[] {
+  const m = Math.max(0.25, Math.min(4.0, multiplier));
+  const norm = 1 / m;
+  return [
+    {
+      id: 'candy',
+      title: 'Sharing 12 Candies',
+      domain: 'Everyday',
+      inputLabel: 'Friends n',
+      outputLabel: 'Per person',
+      inputValue: 2 * m,
+      inputUnit: 'people',
+      outputValue: 12 / (2 * m),
+      outputUnit: 'candies',
+      normalized: norm,
+      constantLabel: 'k = 12 candies',
+      mechanismNote: 'Fair partitioning of a fixed discrete total.',
+      symbolId: 'k',
+      formatValue: (v) => v.toFixed(v % 1 === 0 ? 0 : 2),
+    },
+    {
+      id: 'running',
+      title: 'Running 100 Meters',
+      domain: 'Kinematics',
+      inputLabel: 'Speed v',
+      outputLabel: 'Time t',
+      inputValue: 5 * m,
+      inputUnit: 'm/s',
+      outputValue: 100 / (5 * m),
+      outputUnit: 's',
+      normalized: norm,
+      constantLabel: 'k = d = 100 m',
+      mechanismNote: 'Constant distance covered at steady velocity.',
+      symbolId: 'k_travel',
+      formatValue: (v) => v.toFixed(2),
+    },
+    {
+      id: 'string',
+      title: 'Musical String Pitch',
+      domain: 'Acoustics',
+      inputLabel: 'Length L',
+      outputLabel: 'Frequency f',
+      inputValue: 0.65 * m,
+      inputUnit: 'm',
+      outputValue: evalStringFreq(0.65 * m, 72, 0.00084) ?? 0,
+      outputUnit: 'Hz',
+      normalized: norm,
+      constantLabel: 'k = ½√(T/μ)',
+      mechanismNote: 'Standing-wave boundary condition pins nodes at bridge & nut.',
+      symbolId: 'k_string',
+      formatValue: (v) => v.toFixed(1),
+    },
+    {
+      id: 'sound',
+      title: 'Sound Wavelength',
+      domain: 'Waves',
+      inputLabel: 'Frequency f',
+      outputLabel: 'Wavelength λ',
+      inputValue: 220 * m,
+      inputUnit: 'Hz',
+      outputValue: C_SOUND / (220 * m),
+      outputUnit: 'm',
+      normalized: norm,
+      constantLabel: 'k = c ≈ 343 m/s',
+      mechanismNote: 'Acoustic pressure wave traveling at fixed speed in air.',
+      symbolId: 'k',
+      formatValue: (v) => v.toFixed(2),
+    },
+    {
+      id: 'ohm',
+      title: 'Electrical Circuit (12 V)',
+      domain: 'Engineering',
+      inputLabel: 'Resistance R',
+      outputLabel: 'Current I',
+      inputValue: 6 * m,
+      inputUnit: 'Ω',
+      outputValue: 12 / (6 * m),
+      outputUnit: 'A',
+      normalized: norm,
+      constantLabel: 'k = V = 12 V',
+      mechanismNote: 'Fixed potential difference driving charge through ohmic resistance.',
+      symbolId: 'k',
+      formatValue: (v) => v.toFixed(2),
+    },
+    {
+      id: 'boyle',
+      title: 'Gas Pressure (Boyle’s Law)',
+      domain: 'Thermodynamics',
+      inputLabel: 'Volume V',
+      outputLabel: 'Pressure P',
+      inputValue: 2 * m,
+      inputUnit: 'L',
+      outputValue: 200 / (2 * m),
+      outputUnit: 'kPa',
+      normalized: norm,
+      constantLabel: 'k = nRT = 200 L·kPa',
+      mechanismNote: 'Constant-temperature molecular collisions inside a changing container.',
+      symbolId: 'k',
+      formatValue: (v) => v.toFixed(1),
+    },
+    {
+      id: 'debroglie',
+      title: 'Quantum Matter Wave',
+      domain: 'Quantum',
+      inputLabel: 'Speed v',
+      outputLabel: 'Wavelength λ',
+      inputValue: 1e6 * m,
+      inputUnit: 'm/s',
+      outputValue: (evalDeBroglie(M_ELECTRON, 1e6 * m) ?? 0) * 1e9,
+      outputUnit: 'nm',
+      normalized: norm,
+      constantLabel: 'k = h/m_e',
+      mechanismNote: 'Nonrelativistic wave–particle duality relating momentum to wavelength.',
+      symbolId: 'k_debroglie',
+      formatValue: (v) => v.toFixed(3),
+    },
+    {
+      id: 'inertia',
+      title: 'Spinning Skater',
+      domain: 'Mechanics',
+      inputLabel: 'Inertia I',
+      outputLabel: 'Spin rate ω',
+      inputValue: 1.5 * m,
+      inputUnit: 'kg·m²',
+      outputValue: 6 / (1.5 * m),
+      outputUnit: 'rad/s',
+      normalized: norm,
+      constantLabel: 'k = L = 6 kg·m²/s',
+      mechanismNote: 'Conservation of angular momentum with zero external torque.',
+      symbolId: 'k',
+      formatValue: (v) => v.toFixed(2),
+    },
+  ];
+}
+
+/* ---------------- Comprehension Lens Utilities ---------------- */
+
+const LENS_ORDER: Record<ComprehensionLens, number> = {
+  play: 0,
+  intuitive: 1,
+  visual: 2,
+  numerical: 3,
+  symbolic: 4,
+  analytical: 5,
+  research: 6,
+};
+
+export function lensRank(lens: ComprehensionLens): number {
+  return LENS_ORDER[lens] ?? 2;
+}
+
+export function lensAtLeast(lens: ComprehensionLens, target: ComprehensionLens): boolean {
+  return lensRank(lens) >= lensRank(target);
+}
+
+export function lensToDisclosure(lens: ComprehensionLens): DisclosureLevel {
+  if (lens === 'play' || lens === 'intuitive') return 'phenomenon';
+  if (lens === 'visual' || lens === 'numerical') return 'geometry';
+  if (lens === 'symbolic') return 'notation';
+  return 'derivation';
+}
+
+export function disclosureToLens(d?: DisclosureLevel): ComprehensionLens {
+  switch (d) {
+    case 'phenomenon':
+      return 'play';
+    case 'geometry':
+      return 'visual';
+    case 'notation':
+      return 'symbolic';
+    case 'derivation':
+      return 'analytical';
+    default:
+      return 'visual';
+  }
+}

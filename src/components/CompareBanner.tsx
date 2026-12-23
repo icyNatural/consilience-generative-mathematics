@@ -74,26 +74,41 @@ export const DockSlider: React.FC<{
   </div>
 );
 
+const UNIVERSAL_PROMPTS = [
+  'What happens if you double this?',
+  'What remains unchanged?',
+  'Can you reverse the transformation?',
+  'Where have you experienced this before?',
+  'Can you generate the same behavior using something completely different?',
+  'What would happen if this constant became a variable?',
+];
+
 export const InquirySection: React.FC<{
   territoryId: keyof typeof TERRITORY_MAP;
   liveNote?: string;
 }> = ({ territoryId, liveNote }) => {
-  const { openLexiconTerm } = useConsilience();
+  const { openLexiconTerm, addObservation, transitionToTerritory } = useConsilience();
   const [idx, setIdx] = React.useState(0);
+  const [savedFlag, setSavedFlag] = React.useState(false);
   const terr = TERRITORY_MAP[territoryId];
   const prompt = terr.inquiries[idx % terr.inquiries.length];
+  const universal = UNIVERSAL_PROMPTS[idx % UNIVERSAL_PROMPTS.length];
 
   React.useEffect(() => {
     setIdx(0);
+    setSavedFlag(false);
   }, [territoryId]);
 
   return (
     <>
       <div className="dock-section">
         <div className="dock-heading">
-          <span>Generative Inquiry ({(idx % terr.inquiries.length) + 1}/{terr.inquiries.length})</span>
+          <span>Generative Discovery ({(idx % terr.inquiries.length) + 1}/{terr.inquiries.length})</span>
           <button
-            onClick={() => setIdx((i) => (i + 1) % terr.inquiries.length)}
+            onClick={() => {
+              setIdx((i) => (i + 1) % terr.inquiries.length);
+              setSavedFlag(false);
+            }}
             style={{ padding: '2px 7px', fontSize: 10 }}
           >
             Next →
@@ -102,7 +117,29 @@ export const InquirySection: React.FC<{
         <div className="inquiry-card">
           <div className="inquiry-axis">{prompt.axis}</div>
           <p className="inquiry-prompt">{prompt.prompt}</p>
+          <p style={{ margin: '0 0 6px', fontSize: 11.5, color: 'var(--c-sine)', fontStyle: 'italic' }}>
+            “{universal}”
+          </p>
           {liveNote && <p className="inquiry-live">{liveNote}</p>}
+          <div style={{ display: 'flex', gap: 5, marginTop: 8, flexWrap: 'wrap' }}>
+            <button
+              style={{ padding: '3px 7px', fontSize: 10 }}
+              onClick={() => {
+                addObservation(`${prompt.prompt} — ${universal}`, liveNote ?? terr.title);
+                setSavedFlag(true);
+              }}
+            >
+              {savedFlag ? 'Saved ✓' : 'Save Discovery'}
+            </button>
+            {terr.transitions[0] && (
+              <button
+                style={{ padding: '3px 7px', fontSize: 10 }}
+                onClick={() => transitionToTerritory(terr.transitions[0].to, `Branched discovery from ${terr.title}.`)}
+              >
+                Branch → {terr.transitions[0].label}
+              </button>
+            )}
+          </div>
         </div>
       </div>
 

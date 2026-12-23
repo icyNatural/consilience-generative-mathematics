@@ -29,6 +29,7 @@ import { CANONICAL_CAMERAS, project3D } from '../engine/projection3d';
 import { audioEngine } from '../engine/audioEngine';
 import { InteractiveEquation, type EquationToken } from '../components/InteractiveEquation';
 import { DockSlider, InquirySection, StatusBanners } from '../components/CompareBanner';
+import { LensContextBar } from '../components/LensContextBar';
 import { TransitionRail } from '../components/TransitionRail';
 import { TERRITORY_MAP } from '../data/territories';
 import type { OscillationState } from '../engine/types';
@@ -786,6 +787,7 @@ export const OscillationInstrument: React.FC = () => {
     <>
       <div className="stage-column">
         <StatusBanners />
+        <LensContextBar territoryId="oscillation" />
         <div className="stage-subbar">
         <div className="stage-title-row">
           <h1 className="stage-title">The Generative Circle</h1>

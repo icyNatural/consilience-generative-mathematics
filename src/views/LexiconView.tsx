@@ -67,6 +67,16 @@ export const LexiconView: React.FC = () => {
                 </div>
 
                 <p style={{ margin: 0, fontSize: 12.5, color: 'var(--ink)' }}>{entry.definition}</p>
+                {entry.everyday && (
+                  <p style={{ margin: 0, fontSize: 11.5, color: 'var(--c-sine)' }}>
+                    <strong>Everyday:</strong> {entry.everyday}
+                  </p>
+                )}
+                {entry.formal && (
+                  <div className="mono" style={{ fontSize: 11, color: 'var(--c-phase)', background: 'var(--bg)', padding: '5px 8px', borderRadius: 5, border: '1px solid var(--line)' }}>
+                    {entry.formal}
+                  </div>
+                )}
                 <p style={{ margin: 0, fontSize: 11.5, color: 'var(--dim)' }}>{entry.etymology}</p>
 
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>

@@ -2,17 +2,22 @@ import React from 'react';
 import { BookMarked, Compass, GitCompare, Volume2, VolumeX, PanelRightClose, PanelRightOpen } from 'lucide-react';
 import { useConsilience } from '../store/ConsilienceContext';
 import { TERRITORY_MAP } from '../data/territories';
-import type { AppMode, DisclosureLevel } from '../engine/types';
+import type { AppMode, ComprehensionLens } from '../engine/types';
 
-const DISCLOSURE_OPTIONS: Array<{ id: DisclosureLevel; label: string }> = [
-  { id: 'phenomenon', label: 'Phenomenon' },
-  { id: 'geometry', label: 'Geometry' },
-  { id: 'notation', label: 'Notation' },
-  { id: 'derivation', label: 'Derivation' },
+const LENS_OPTIONS: Array<{ id: ComprehensionLens; label: string }> = [
+  { id: 'play', label: 'Play' },
+  { id: 'intuitive', label: 'Intuitive' },
+  { id: 'visual', label: 'Visual' },
+  { id: 'numerical', label: 'Numerical' },
+  { id: 'symbolic', label: 'Symbolic' },
+  { id: 'analytical', label: 'Analytical' },
+  { id: 'research', label: 'Research' },
 ];
 
 const MODE_OPTIONS: Array<{ id: AppMode; label: string }> = [
   { id: 'instrument', label: 'Instrument' },
+  { id: 'many-worlds', label: 'Many Worlds' },
+  { id: 'embodied', label: 'Embodied' },
   { id: 'atlas', label: 'Atlas' },
   { id: 'lexicon', label: 'Lexicon' },
   { id: 'sandbox', label: 'Sandbox' },
@@ -23,8 +28,8 @@ export const TopBar: React.FC = () => {
     activeTerritory,
     mode,
     setMode,
-    disclosure,
-    setDisclosure,
+    lens,
+    setLens,
     setTerritoryDrawerOpen,
     comparisonA,
     pinComparisonA,
@@ -51,7 +56,7 @@ export const TopBar: React.FC = () => {
         <button
           className="territory-pill"
           onClick={() => setTerritoryDrawerOpen(true)}
-          title="Explore all 12 interconnected mathematical territories"
+          title="Navigate territories, relationship families, physical worlds & vocabulary"
         >
           <Compass size={13} />
           <span className="idx">{territory.number}</span>
@@ -74,18 +79,32 @@ export const TopBar: React.FC = () => {
         </nav>
 
         {mode === 'instrument' && (
-          <div className="segmented disclosure" role="group" aria-label="Progressive disclosure level">
-            {DISCLOSURE_OPTIONS.map((opt) => (
-              <button
-                key={opt.id}
-                className={disclosure === opt.id ? 'is-active' : ''}
-                onClick={() => setDisclosure(opt.id)}
-                aria-pressed={disclosure === opt.id}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
+          <>
+            <div className="segmented disclosure" role="group" aria-label="Universal comprehension lens">
+              {LENS_OPTIONS.map((opt) => (
+                <button
+                  key={opt.id}
+                  className={lens === opt.id ? 'is-active' : ''}
+                  onClick={() => setLens(opt.id)}
+                  aria-pressed={lens === opt.id}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+            <select
+              className="lens-mobile-select"
+              value={lens}
+              onChange={(e) => setLens(e.target.value as ComprehensionLens)}
+              aria-label="Comprehension lens"
+            >
+              {LENS_OPTIONS.map((opt) => (
+                <option key={opt.id} value={opt.id}>
+                  Lens: {opt.label}
+                </option>
+              ))}
+            </select>
+          </>
         )}
       </div>
 
@@ -97,7 +116,7 @@ export const TopBar: React.FC = () => {
             title="Pin current state as Reference A for live overlay comparison"
           >
             <GitCompare size={13} style={{ verticalAlign: '-2px', marginRight: 4 }} />
-            {comparisonA?.territory === activeTerritory ? 'A Pinned' : 'Compare A/B'}
+            {comparisonA?.territory === activeTerritory ? 'A Pinned' : 'A/B'}
           </button>
         )}
 
@@ -114,7 +133,7 @@ export const TopBar: React.FC = () => {
         </button>
 
         <button onClick={() => setNotebookOpen(true)} title="Field Monograph Notebook & Export">
-          <BookMarked size={13} style={{ verticalAlign: '-2px', marginRight: 4 }} />
+          <BookMarked size={13} style={{ verticalAlign: '-2px', marginRight: observations.length > 0 ? 4 : 0 }} />
           {observations.length > 0 ? observations.length : ''}
         </button>
 

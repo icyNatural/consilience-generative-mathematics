@@ -1,0 +1,167 @@
+import { mFrac, mGroup, mNum, mOp, mPow, mSqrt, mSym, type MathNode } from '../components/MathTypeset';
+import type { EpistemicType, TerritoryId } from '../engine/types';
+
+export interface GenealogyNode {
+  id: string;
+  label: string;
+  level: number; // 0 root, 1 branch, 2 physical/geometric leaf
+  lane: number;  // normalized vertical order inside branch
+  parentId?: string;
+  ast?: MathNode;
+  epistemic: EpistemicType;
+  history: string;
+  territory: TerritoryId;
+  vocab: string[];
+  description: string;
+}
+
+export const GENEALOGY_TREES: Array<{ id: string; title: string; nodes: GenealogyNode[] }> = [
+  {
+    id: 'power-laws',
+    title: 'Power Laws Genealogy',
+    nodes: [
+      {
+        id: 'pl-root',
+        label: 'Power laws',
+        level: 0,
+        lane: 2.5,
+        ast: mGroup(mSym('y'), mOp('='), mSym('k', { symbolId: 'k', color: '#f5c27b' }), mPow(mSym('x', { color: '#7db2ff' }), mSym('n', { color: '#e695c6' }))),
+        epistemic: 'equivalence',
+        history: 'Unifies Greek proportion theory with modern scale invariance.',
+        territory: 'power-law',
+        vocab: ['Proportionality', 'Exponent', 'Universality'],
+        description: 'Every continuous function satisfying f(cx) = cⁿf(x) belongs to this family.',
+      },
+      {
+        id: 'pl-invsq',
+        label: 'Inverse square',
+        level: 1,
+        lane: 0.5,
+        parentId: 'pl-root',
+        ast: mGroup(mSym('y'), mOp('='), mFrac(mSym('k', { color: '#f5c27b' }), mPow(mSym('x', { color: '#7db2ff' }), mNum('2')))),
+        epistemic: 'equivalence',
+        history: 'Spherical surface area grows as 4πr², diluting flux as 1/r².',
+        territory: 'power-law',
+        vocab: ['Asymptote', 'Dimensionality'],
+        description: 'Emerges whenever a conserved quantity spreads evenly across 3D space.',
+      },
+      {
+        id: 'pl-inv',
+        label: 'Inverse proportionality',
+        level: 1,
+        lane: 2.7,
+        parentId: 'pl-root',
+        ast: mGroup(mSym('y'), mOp('='), mFrac(mSym('k', { symbolId: 'k', color: '#f5c27b' }), mSym('x', { color: '#7db2ff' }))),
+        epistemic: 'equivalence',
+        history: 'Product x·y = k stays strictly invariant.',
+        territory: 'power-law',
+        vocab: ['Proportionality', 'Asymptote', 'Invariance'],
+        description: 'Doubling the input always halves the output across eight distinct worlds.',
+      },
+      {
+        id: 'pl-quad',
+        label: 'Quadratic',
+        level: 1,
+        lane: 4.9,
+        parentId: 'pl-root',
+        ast: mGroup(mSym('y'), mOp('='), mSym('k', { color: '#f5c27b' }), mPow(mSym('x', { color: '#7db2ff' }), mNum('2'))),
+        epistemic: 'equivalence',
+        history: 'Arises from 2D area scaling and integrating linear speed v = at.',
+        territory: 'power-law',
+        vocab: ['Exponent', 'Dimensionality'],
+        description: 'Doubling the input quadruples (×4) the output.',
+      },
+      {
+        id: 'leaf-gravity',
+        label: 'Gravity',
+        level: 2,
+        lane: 0.1,
+        parentId: 'pl-invsq',
+        ast: mGroup(mSym('F'), mOp('='), mFrac(mGroup(mSym('G', { symbolId: 'G_newton', color: '#e695c6' }), mSym('m₁m₂')), mPow(mSym('r'), mNum('2')))),
+        epistemic: 'approximation',
+        history: 'Isaac Newton (1687); refined by General Relativity in strong fields.',
+        territory: 'power-law',
+        vocab: ['Universality', 'Invariance'],
+        description: 'Classical gravitational attraction between spherically symmetric masses.',
+      },
+      {
+        id: 'leaf-light',
+        label: 'Light intensity',
+        level: 2,
+        lane: 1.0,
+        parentId: 'pl-invsq',
+        ast: mGroup(mSym('I'), mOp('='), mFrac(mSym('P'), mGroup(mNum('4π'), mPow(mSym('r'), mNum('2'))))),
+        epistemic: 'equivalence',
+        history: 'Johannes Kepler (1604) geometric flux dilution.',
+        territory: 'power-law',
+        vocab: ['Dimensionality', 'Proportionality'],
+        description: 'Radiated power spread evenly across an expanding sphere of radius r.',
+      },
+      {
+        id: 'leaf-matter',
+        label: 'Matter waves',
+        level: 2,
+        lane: 2.0,
+        parentId: 'pl-inv',
+        ast: mGroup(mSym('λ'), mOp('='), mFrac(mSym('h', { symbolId: 'h_planck', color: '#e695c6' }), mSym('p', { symbolId: 'p_momentum', color: '#7db2ff' }))),
+        epistemic: 'approximation',
+        history: 'Louis de Broglie (1924); nonrelativistic p ≈ mv.',
+        territory: 'power-law',
+        vocab: ['Duality', 'Universality'],
+        description: 'Links quantum particle momentum to spatial wavelength.',
+      },
+      {
+        id: 'leaf-pitch',
+        label: 'Musical pitch',
+        level: 2,
+        lane: 2.9,
+        parentId: 'pl-inv',
+        ast: mGroup(mSym('f'), mOp('='), mFrac(mNum('1'), mGroup(mNum('2'), mSym('L'))), mSqrt(mFrac(mSym('T', { symbolId: 'T_tension', color: '#e695c6' }), mSym('μ', { symbolId: 'mu_density', color: '#f5c27b' })))),
+        epistemic: 'equivalence',
+        history: 'Pythagorean monochord ratios generalized by Mersenne (1636).',
+        territory: 'proportionality',
+        vocab: ['Resonance', 'Periodicity'],
+        description: 'Halving a vibrating string length doubles its fundamental pitch (one octave).',
+      },
+      {
+        id: 'leaf-travel',
+        label: 'Travel time',
+        level: 2,
+        lane: 3.8,
+        parentId: 'pl-inv',
+        ast: mGroup(mSym('t'), mOp('='), mFrac(mSym('d', { symbolId: 'k_travel', color: '#f5c27b' }), mSym('v', { symbolId: 'v', color: '#7db2ff' }))),
+        epistemic: 'equivalence',
+        history: 'Constant-velocity kinematics.',
+        territory: 'power-law',
+        vocab: ['Proportionality'],
+        description: 'Exact inverse relationship between steady speed and elapsed duration.',
+      },
+      {
+        id: 'leaf-ke',
+        label: 'Kinetic energy',
+        level: 2,
+        lane: 4.6,
+        parentId: 'pl-quad',
+        ast: mGroup(mSym('E'), mOp('='), mFrac(mNum('1'), mNum('2')), mSym('m'), mPow(mSym('v'), mNum('2'))),
+        epistemic: 'approximation',
+        history: 'Nonrelativistic work–energy theorem (Émilie du Châtelet, 1740s).',
+        territory: 'continuous-change',
+        vocab: ['Exponent', 'Invariance'],
+        description: 'Doubling vehicle speed quadruples kinetic energy and braking distance.',
+      },
+      {
+        id: 'leaf-area',
+        label: 'Circular area',
+        level: 2,
+        lane: 5.5,
+        parentId: 'pl-quad',
+        ast: mGroup(mSym('A'), mOp('='), mNum('π'), mPow(mSym('r'), mNum('2'))),
+        epistemic: 'equivalence',
+        history: 'Archimedes (c. 250 BCE) method of exhaustion.',
+        territory: 'oscillation',
+        vocab: ['Dimensionality', 'Convergence'],
+        description: 'Area scales with the square of radius r in Euclidean 2D space.',
+      },
+    ],
+  },
+];

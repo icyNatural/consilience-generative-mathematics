@@ -1,5 +1,6 @@
 export type TerritoryId =
   | 'oscillation'
+  | 'power-law'
   | 'magnitude'
   | 'proportionality'
   | 'transformation'
@@ -12,9 +13,29 @@ export type TerritoryId =
   | 'space'
   | 'discreteness';
 
+export type ComprehensionLens =
+  | 'play'
+  | 'intuitive'
+  | 'visual'
+  | 'numerical'
+  | 'symbolic'
+  | 'analytical'
+  | 'research';
+
 export type DisclosureLevel = 'phenomenon' | 'geometry' | 'notation' | 'derivation';
 
-export type AppMode = 'instrument' | 'atlas' | 'lexicon' | 'sandbox';
+export type AppMode = 'instrument' | 'many-worlds' | 'embodied' | 'atlas' | 'lexicon' | 'sandbox';
+
+export type RelationshipFamilyId =
+  | 'power-laws'
+  | 'exponential'
+  | 'logarithmic'
+  | 'oscillatory'
+  | 'superposition'
+  | 'differential'
+  | 'integral'
+  | 'recursive'
+  | 'probabilistic';
 
 export type EpistemicType = 'equivalence' | 'approximation' | 'analogy' | 'speculation';
 
@@ -42,6 +63,10 @@ export type SymbolHighlightId =
   | 'growthK'
   | 'entropy'
   | 'modK'
+  | 'powerK'
+  | 'powerX'
+  | 'powerN'
+  | 'powerY'
   | null;
 
 export interface Vec2 {
@@ -242,8 +267,41 @@ export interface SandboxState {
   presetName: string;
 }
 
+export type PowerLawManifestationId = 'generic' | 'travel' | 'debroglie' | 'string' | 'gravity';
+
+export interface PowerLawState {
+  x: number;
+  k: number;
+  n: number;
+  compareThree: boolean;
+  activeCurves: number[];
+  showCustomN: boolean;
+  manifestationId: PowerLawManifestationId;
+  // Physical manifestation adjustable parameters
+  travelDistanceM: number;
+  particleSpeedMS: number;
+  particleMassKg: number;
+  stringTensionN: number;
+  stringMuKgM: number;
+  gravityM1Kg: number;
+  gravityM2Kg: number;
+}
+
+export interface ManyWorldsState {
+  multiplier: number;
+  lawMode: 'inverse' | 'inverse-square' | 'direct';
+  selectedWorldId: string;
+}
+
+export interface EmbodiedState {
+  activeActivityId: string;
+  simParam: number;
+  running: boolean;
+}
+
 export interface AllTerritoryStates {
   oscillation: OscillationState;
+  'power-law': PowerLawState;
   magnitude: MagnitudeState;
   proportionality: ProportionalityState;
   transformation: TransformationState;

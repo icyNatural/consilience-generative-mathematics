@@ -3,14 +3,17 @@ import type {
   AllTerritoryStates,
   AppMode,
   BridgeNotice,
+  ComprehensionLens,
   DisclosureLevel,
+  EmbodiedState,
   ExperimentSnapshot,
   FieldObservation,
+  ManyWorldsState,
   SandboxState,
   SymbolHighlightId,
   TerritoryId,
 } from '../engine/types';
-import { clamp, degToRad, fourierPreset, TAU } from '../engine/mathKernel';
+import { clamp, degToRad, disclosureToLens, fourierPreset, lensToDisclosure, TAU } from '../engine/mathKernel';
 import { audioEngine } from '../engine/audioEngine';
 import { decodeStateHash, encodeStateHash, loadPersisted, savePersisted } from '../engine/persistence';
 import { TERRITORY_MAP } from '../data/territories';
@@ -37,6 +40,22 @@ export const DEFAULT_TERRITORY_STATES: AllTerritoryStates = {
     running: false,
     cameraYaw: -0.62,
     cameraPitch: 0.36,
+  },
+  'power-law': {
+    x: 2,
+    k: 12,
+    n: -1,
+    compareThree: true,
+    activeCurves: [-2, -1, 1, 2],
+    showCustomN: true,
+    manifestationId: 'generic',
+    travelDistanceM: 100,
+    particleSpeedMS: 1e6,
+    particleMassKg: 9.1093837e-31,
+    stringTensionN: 72,
+    stringMuKgM: 0.00084,
+    gravityM1Kg: 5.972e24,
+    gravityM2Kg: 100,
   },
   magnitude: {
     x: 0.72,
@@ -173,10 +192,24 @@ export const DEFAULT_SANDBOX_STATE: SandboxState = {
   presetName: 'Harmonic Spirograph',
 };
 
+export const DEFAULT_MANY_WORLDS_STATE: ManyWorldsState = {
+  multiplier: 1.0,
+  lawMode: 'inverse',
+  selectedWorldId: 'candy',
+};
+
+export const DEFAULT_EMBODIED_STATE: EmbodiedState = {
+  activeActivityId: 'running',
+  simParam: 1.0,
+  running: true,
+};
+
 interface ConsilienceContextValue {
   activeTerritory: TerritoryId;
   mode: AppMode;
   setMode: (m: AppMode) => void;
+  lens: ComprehensionLens;
+  setLens: (l: ComprehensionLens) => void;
   disclosure: DisclosureLevel;
   setDisclosure: (d: DisclosureLevel) => void;
   states: AllTerritoryStates;
@@ -186,9 +219,19 @@ interface ConsilienceContextValue {
   bridgeNotice: BridgeNotice | null;
   dismissBridgeNotice: () => void;
 
-  // Symbol highlight synchronization
+  // Symbol highlight synchronization & recursive constant inspector
   highlightedSymbol: SymbolHighlightId;
   setHighlightedSymbol: (s: SymbolHighlightId) => void;
+  activeSymbolId: string | null;
+  openSymbolInspector: (id: string | null) => void;
+  equationFullscreen: boolean;
+  setEquationFullscreen: (open: boolean) => void;
+
+  // Many Worlds & Embodied
+  manyWorlds: ManyWorldsState;
+  updateManyWorlds: (patch: Partial<ManyWorldsState>) => void;
+  embodied: EmbodiedState;
+  updateEmbodied: (patch: Partial<EmbodiedState>) => void;
 
   // Comparison A/B
   comparisonA: { territory: TerritoryId; state: unknown; label: string } | null;
@@ -231,8 +274,10 @@ const ConsilienceContext = createContext<ConsilienceContextValue | null>(null);
 
 function mergeInitialStates(): {
   territory: TerritoryId;
-  disclosure: DisclosureLevel;
+  lens: ComprehensionLens;
   states: AllTerritoryStates;
+  manyWorlds: ManyWorldsState;
+  embodied: EmbodiedState;
   sandbox: SandboxState;
   snapshots: ExperimentSnapshot[];
   observations: FieldObservation[];
@@ -266,10 +311,14 @@ function mergeInitialStates(): {
     }
   }
 
+  const lens: ComprehensionLens = persisted?.lens ?? disclosureToLens(persisted?.disclosure);
+
   return {
     territory,
-    disclosure: persisted?.disclosure ?? 'geometry',
+    lens,
     states: base,
+    manyWorlds: persisted?.manyWorlds ? { ...DEFAULT_MANY_WORLDS_STATE, ...persisted.manyWorlds } : structuredClone(DEFAULT_MANY_WORLDS_STATE),
+    embodied: persisted?.embodied ? { ...DEFAULT_EMBODIED_STATE, ...persisted.embodied } : structuredClone(DEFAULT_EMBODIED_STATE),
     sandbox: persisted?.sandbox ?? structuredClone(DEFAULT_SANDBOX_STATE),
     snapshots: persisted?.snapshots ?? [],
     observations: persisted?.observations ?? [],
@@ -280,14 +329,22 @@ export const ConsilienceProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const init = useMemo(() => mergeInitialStates(), []);
   const [activeTerritory, setActiveTerritory] = useState<TerritoryId>(init.territory);
   const [mode, setMode] = useState<AppMode>('instrument');
-  const [disclosure, setDisclosure] = useState<DisclosureLevel>(init.disclosure);
+  const [lens, setLensState] = useState<ComprehensionLens>(init.lens);
+  const disclosure = lensToDisclosure(lens);
+  const setLens = useCallback((l: ComprehensionLens) => setLensState(l), []);
+  const setDisclosure = useCallback((d: DisclosureLevel) => setLensState(disclosureToLens(d)), []);
+
   const [states, setStates] = useState<AllTerritoryStates>(init.states);
+  const [manyWorlds, setManyWorlds] = useState<ManyWorldsState>(init.manyWorlds);
+  const [embodied, setEmbodied] = useState<EmbodiedState>(init.embodied);
   const [sandbox, setSandbox] = useState<SandboxState>(init.sandbox);
   const [snapshots, setSnapshots] = useState<ExperimentSnapshot[]>(init.snapshots);
   const [observations, setObservations] = useState<FieldObservation[]>(init.observations);
 
   const [bridgeNotice, setBridgeNotice] = useState<BridgeNotice | null>(null);
   const [highlightedSymbol, setHighlightedSymbol] = useState<SymbolHighlightId>(null);
+  const [activeSymbolId, setActiveSymbolId] = useState<string | null>(null);
+  const [equationFullscreen, setEquationFullscreen] = useState(false);
   const [comparisonA, setComparisonA] = useState<{ territory: TerritoryId; state: unknown; label: string } | null>(null);
   const [audioEnabled, setAudioEnabled] = useState(false);
   const [audioLevel, setAudioLevel] = useState(0);
@@ -306,14 +363,17 @@ export const ConsilienceProvider: React.FC<{ children: React.ReactNode }> = ({ c
         version: 1,
         activeTerritory,
         disclosure,
+        lens,
         states,
+        manyWorlds,
+        embodied,
         sandbox,
         snapshots,
         observations,
       });
     }, 180);
     return () => window.clearTimeout(id);
-  }, [activeTerritory, disclosure, states, sandbox, snapshots, observations]);
+  }, [activeTerritory, disclosure, lens, states, manyWorlds, embodied, sandbox, snapshots, observations]);
 
   // Meter polling while audio enabled
   useEffect(() => {
@@ -516,10 +576,20 @@ export const ConsilienceProvider: React.FC<{ children: React.ReactNode }> = ({ c
     }
   }, [activeTerritory]);
 
+  const updateManyWorlds = useCallback((patch: Partial<ManyWorldsState>) => {
+    setManyWorlds((prev) => ({ ...prev, ...patch }));
+  }, []);
+
+  const updateEmbodied = useCallback((patch: Partial<EmbodiedState>) => {
+    setEmbodied((prev) => ({ ...prev, ...patch }));
+  }, []);
+
   const value: ConsilienceContextValue = {
     activeTerritory,
     mode,
     setMode,
+    lens,
+    setLens,
     disclosure,
     setDisclosure,
     states,
@@ -530,6 +600,14 @@ export const ConsilienceProvider: React.FC<{ children: React.ReactNode }> = ({ c
     dismissBridgeNotice: () => setBridgeNotice(null),
     highlightedSymbol,
     setHighlightedSymbol,
+    activeSymbolId,
+    openSymbolInspector: setActiveSymbolId,
+    equationFullscreen,
+    setEquationFullscreen,
+    manyWorlds,
+    updateManyWorlds,
+    embodied,
+    updateEmbodied,
     comparisonA,
     pinComparisonA,
     clearComparisonA,

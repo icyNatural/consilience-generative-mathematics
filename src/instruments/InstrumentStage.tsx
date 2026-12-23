@@ -1,6 +1,7 @@
 import React from 'react';
 import { useConsilience } from '../store/ConsilienceContext';
 import { OscillationInstrument } from './OscillationInstrument';
+import { PowerLawInstrument } from './PowerLawInstrument';
 import { MagnitudeInstrument } from './MagnitudeInstrument';
 import { ProportionalityInstrument } from './ProportionalityInstrument';
 import { TransformationInstrument } from './TransformationInstrument';
@@ -20,6 +21,8 @@ export const InstrumentStage: React.FC = () => {
     switch (activeTerritory) {
       case 'oscillation':
         return <OscillationInstrument />;
+      case 'power-law':
+        return <PowerLawInstrument />;
       case 'magnitude':
         return <MagnitudeInstrument />;
       case 'proportionality':

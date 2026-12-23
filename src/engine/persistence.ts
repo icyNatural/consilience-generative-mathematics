@@ -1,8 +1,11 @@
 import type {
   AllTerritoryStates,
+  ComprehensionLens,
   DisclosureLevel,
+  EmbodiedState,
   ExperimentSnapshot,
   FieldObservation,
+  ManyWorldsState,
   SandboxState,
   TerritoryId,
 } from './types';
@@ -13,7 +16,10 @@ export interface PersistedPayload {
   version: 1;
   activeTerritory: TerritoryId;
   disclosure: DisclosureLevel;
+  lens?: ComprehensionLens;
   states: Partial<AllTerritoryStates>;
+  manyWorlds?: ManyWorldsState;
+  embodied?: EmbodiedState;
   sandbox?: SandboxState;
   snapshots: ExperimentSnapshot[];
   observations: FieldObservation[];

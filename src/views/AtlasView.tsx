@@ -1,9 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { ATLAS_EDGES, ATLAS_NODES, DOMAIN_COLORS, EPISTEMIC_LABELS, type AtlasDomain, type AtlasEdge, type AtlasNode } from '../data/atlasData';
+import { GENEALOGY_TREES, type GenealogyNode } from '../data/genealogyData';
 import type { EpistemicType } from '../engine/types';
 import { getPointerPos, syncCanvasSize } from '../engine/viewport2d';
 import { useConsilience } from '../store/ConsilienceContext';
+import { MathTypeset } from '../components/MathTypeset';
 import { TERRITORY_MAP } from '../data/territories';
 
 const EP_COLORS: Record<EpistemicType, string> = {
@@ -14,9 +16,11 @@ const EP_COLORS: Record<EpistemicType, string> = {
 };
 
 export const AtlasView: React.FC = () => {
-  const { transitionToTerritory } = useConsilience();
+  const { transitionToTerritory, openLexiconTerm } = useConsilience();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
+  const [atlasView, setAtlasView] = useState<'constellation' | 'genealogy'>('constellation');
+  const [selectedGenId, setSelectedGenId] = useState<string>('pl-root');
   const [domainFilter, setDomainFilter] = useState<AtlasDomain | 'All'>('All');
   const [epFilter, setEpFilter] = useState<EpistemicType | 'all'>('all');
   const [selectedNodeId, setSelectedNodeId] = useState<string>('unit-circle');
@@ -145,9 +149,116 @@ export const AtlasView: React.FC = () => {
   const selectedEdge: AtlasEdge | null = selectedEdgeId ? ATLAS_EDGES.find((e) => e.id === selectedEdgeId) ?? null : null;
   const connectedEdges = visibleEdges.filter((e) => e.source === selectedNode.id || e.target === selectedNode.id);
 
+  const genTree = GENEALOGY_TREES[0];
+  const selectedGen: GenealogyNode = genTree.nodes.find((n) => n.id === selectedGenId) ?? genTree.nodes[0];
+
+  if (atlasView === 'genealogy') {
+    const colX = [120, 390, 690];
+    const rowY = (lane: number) => 56 + lane * 82;
+    return (
+      <div className="full-view">
+        <div className="view-toolbar">
+          <div className="segmented">
+            <button onClick={() => setAtlasView('constellation')}>Constellation Graph</button>
+            <button className="is-active" onClick={() => setAtlasView('genealogy')}>Mathematical Genealogy</button>
+          </div>
+          <span style={{ fontSize: 11.5, color: 'var(--muted)' }}>
+            How mathematical families generate, specialize, and branch into physical reality.
+          </span>
+        </div>
+
+        <div className="atlas-layout">
+          <div style={{ overflow: 'auto', padding: 16, background: 'radial-gradient(ellipse at center, #0f1a1f 0%, #091014 82%)' }}>
+            <svg viewBox="0 0 880 540" style={{ width: '100%', minWidth: 680, height: 'auto', display: 'block' }} role="img" aria-label="Power laws mathematical genealogy diagram">
+              {genTree.nodes.map((node) => {
+                if (!node.parentId) return null;
+                const parent = genTree.nodes.find((n) => n.id === node.parentId);
+                if (!parent) return null;
+                const x1 = colX[parent.level] + 82;
+                const y1 = rowY(parent.lane);
+                const x2 = colX[node.level] - 82;
+                const y2 = rowY(node.lane);
+                const mid = (x1 + x2) / 2;
+                return (
+                  <path
+                    key={`${parent.id}-${node.id}`}
+                    d={`M ${x1} ${y1} C ${mid} ${y1}, ${mid} ${y2}, ${x2} ${y2}`}
+                    fill="none"
+                    stroke={EP_COLORS[node.epistemic]}
+                    strokeWidth={selectedGen.id === node.id ? 2.6 : 1.5}
+                    strokeDasharray={node.epistemic === 'approximation' ? '5 3' : undefined}
+                    opacity={selectedGen.id === node.id || selectedGen.id === parent.id ? 1 : 0.45}
+                  />
+                );
+              })}
+
+              {genTree.nodes.map((node) => {
+                const cx = colX[node.level];
+                const cy = rowY(node.lane);
+                const isSel = selectedGen.id === node.id;
+                return (
+                  <g key={node.id} style={{ cursor: 'pointer' }} onClick={() => setSelectedGenId(node.id)}>
+                    <rect
+                      x={cx - 82}
+                      y={cy - 22}
+                      width={164}
+                      height={44}
+                      rx={10}
+                      fill={isSel ? 'rgba(110,231,200,0.16)' : '#0e1519'}
+                      stroke={isSel ? '#6ee7c8' : EP_COLORS[node.epistemic]}
+                      strokeWidth={isSel ? 2.2 : 1.2}
+                    />
+                    <text x={cx} y={cy + 4} textAnchor="middle" fill="#e8efec" fontSize="13" fontFamily="Newsreader, Georgia, serif">
+                      {node.label}
+                    </text>
+                  </g>
+                );
+              })}
+            </svg>
+          </div>
+
+          <aside className="atlas-inspector">
+            <div>
+              <span className={`ep-badge ${selectedGen.epistemic}`}>{EPISTEMIC_LABELS[selectedGen.epistemic].label}</span>
+              <h2 className="serif" style={{ margin: '6px 0 8px', fontSize: 25, fontWeight: 400 }}>{selectedGen.label}</h2>
+              {selectedGen.ast && (
+                <div style={{ background: 'var(--bg)', border: '1px solid var(--line-strong)', borderRadius: 8, padding: '12px 14px', display: 'flex', justifyContent: 'center', marginBottom: 10 }}>
+                  <MathTypeset node={selectedGen.ast} size="lg" />
+                </div>
+              )}
+              <p style={{ margin: '0 0 8px', fontSize: 12.5, color: 'var(--ink-soft)' }}>{selectedGen.description}</p>
+              <p style={{ margin: 0, fontSize: 11.5, color: 'var(--muted)' }}>
+                <strong>History:</strong> {selectedGen.history}
+              </p>
+              <button
+                className="btn-primary"
+                style={{ marginTop: 12, width: '100%', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 6 }}
+                onClick={() => transitionToTerritory(selectedGen.territory, `Launched ${TERRITORY_MAP[selectedGen.territory].title} from genealogy node "${selectedGen.label}".`)}
+              >
+                Open in {TERRITORY_MAP[selectedGen.territory].title} <ArrowRight size={12} />
+              </button>
+            </div>
+            <div style={{ borderTop: '1px solid var(--line)', paddingTop: 10 }}>
+              <div className="dock-heading"><span>Vocabulary</span></div>
+              <div className="vocab-chips">
+                {selectedGen.vocab.map((term) => (
+                  <button key={term} className="vocab-chip" onClick={() => openLexiconTerm(term)}>{term}</button>
+                ))}
+              </div>
+            </div>
+          </aside>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="full-view">
       <div className="view-toolbar">
+        <div className="segmented">
+          <button className="is-active" onClick={() => setAtlasView('constellation')}>Constellation Graph</button>
+          <button onClick={() => setAtlasView('genealogy')}>Mathematical Genealogy</button>
+        </div>
         <div className="toggle-pills">
           {(['All', 'Mathematics', 'Physics', 'Music', 'Computation', 'Engineering', 'Biology', 'Epistemology'] as const).map((dom) => (
             <button key={dom} className={domainFilter === dom ? 'is-active' : ''} onClick={() => setDomainFilter(dom)}>

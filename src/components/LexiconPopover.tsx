@@ -56,6 +56,32 @@ export const LexiconPopover: React.FC = () => {
 
       <p style={{ margin: 0, fontSize: 13.5, color: 'var(--ink)', lineHeight: 1.5 }}>{entry.definition}</p>
 
+      {entry.everyday && (
+        <div style={{ background: 'var(--bg)', border: '1px solid var(--line)', borderLeft: '2px solid var(--c-sine)', borderRadius: 6, padding: '8px 10px' }}>
+          <div className="mono" style={{ fontSize: 9.5, color: 'var(--c-sine)', textTransform: 'uppercase', letterSpacing: '0.1em' }}>Everyday Understanding</div>
+          <p style={{ margin: '3px 0 0', fontSize: 12.5 }}>{entry.everyday}</p>
+        </div>
+      )}
+
+      {entry.childDemo && (
+        <div style={{ background: 'var(--bg)', border: '1px solid var(--line)', borderLeft: '2px solid var(--c-phase)', borderRadius: 6, padding: '8px 10px' }}>
+          <div className="mono" style={{ fontSize: 9.5, color: 'var(--c-phase)', textTransform: 'uppercase', letterSpacing: '0.1em' }}>Hands-On Demo</div>
+          <p style={{ margin: '3px 0 0', fontSize: 12.5 }}>{entry.childDemo}</p>
+        </div>
+      )}
+
+      {entry.formal && (
+        <div className="mono" style={{ fontSize: 12, color: 'var(--c-cosine)', background: 'var(--bg)', border: '1px solid var(--line-strong)', borderRadius: 6, padding: '7px 10px' }}>
+          {entry.formal}
+        </div>
+      )}
+
+      {entry.advanced && (
+        <p style={{ margin: 0, fontSize: 12, color: 'var(--muted)' }}>
+          <strong style={{ color: 'var(--ink)' }}>Advanced:</strong> {entry.advanced}
+        </p>
+      )}
+
       <div style={{ borderTop: '1px solid var(--line)', paddingTop: 10 }}>
         <div className="mono" style={{ fontSize: 10, color: 'var(--dim)', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: 4 }}>
           Etymology

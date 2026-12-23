@@ -69,6 +69,40 @@ Equal-freq sum: A_res = 2A|cos(Δφ/2)|`,
     ],
   },
   {
+    id: 'power-law',
+    number: '01B',
+    title: 'Power Laws',
+    subtitle: 'Universal Scaling · y = kxⁿ',
+    relationships: 'Direct, inverse, inverse square, roots & cubes',
+    group: 'Scale & Form',
+    principle: 'One compact formula y = k·xⁿ unifies fair sharing, gravity, acoustics, quantum matter waves, and geometric area/volume.',
+    derivation: `y = k · xⁿ    (valid for x > 0 for all real n)
+n = 1  → y = k·x        (direct proportionality)
+n = −1 → y = k / x      (inverse proportionality; x·y = k)
+n = −2 → y = k / x²     (inverse square; spherical flux)
+n = 2  → y = k·x²       (quadratic area / kinetic energy)
+n = ½  → y = k·√x       (square root scaling)
+Double x ⇒ multiply y by 2ⁿ  (scale-invariant signature)`,
+    vocab: ['Proportionality', 'Coefficient', 'Exponent', 'Parameter', 'Asymptote', 'Universality'],
+    transitions: [
+      { to: 'magnitude', label: 'Logarithmic View', bridge: 'Take logs of y = kxⁿ: power laws become straight lines with slope n.' },
+      { to: 'proportionality', label: 'Harmonic Ratios', bridge: 'Inverse string law f ∝ 1/L produces musical intervals directly.' },
+      { to: 'growth', label: 'Compare to e^(kx)', bridge: 'Contrast polynomial scaling xⁿ with runaway exponential growth e^(kx).' },
+      { to: 'continuous-change', label: 'Power Rule dy/dx', bridge: 'Differentiating kxⁿ gives knx^(n−1): exponents shift down by 1.' },
+      { to: 'oscillation', label: 'Wave Relationships', bridge: 'Compare λ = c/f inverse scaling with animated wave oscillation.' },
+    ],
+    inquiries: [
+      { axis: 'What changes?', prompt: 'Switch on 3-Way Comparison at k = 12, x = 2: watch Direct (24), Inverse (6), and Quadratic (48) separate rapidly.' },
+      { axis: 'What remains invariant?', prompt: 'In Inverse mode (n = −1), double x from 2 to 4. Notice the product x · y stays locked at k = 12.' },
+      { axis: 'What determines behavior?', prompt: 'Sweep exponent n continuously through 0: watch upward curves flatten into y = k and flip into decaying asymptotes.' },
+      { axis: 'Interaction', prompt: 'Click any symbol inside the physical equations (like k in λ = h/p or f = ½L⁻¹√(T/μ)) to expand its hidden constants.' },
+      { axis: 'Alternative expression', prompt: 'Every power law obeys the scaling law f(cx) = cⁿ · f(x) — doubling x always multiplies y by 2ⁿ.' },
+      { axis: 'Prediction', prompt: 'For inverse square gravity (n = −2), if you triple the distance r, what fraction of the force remains?' },
+      { axis: 'Cross-domain manifestation', prompt: 'Open Many Worlds to see 8 unrelated physical systems respond identically to one shared multiplier.' },
+      { axis: 'Generative horizon', prompt: 'What happens when a fixed constant (like mass m or string tension T) becomes a variable you manipulate?' },
+    ],
+  },
+  {
     id: 'magnitude',
     number: '02',
     title: 'Magnitude',
